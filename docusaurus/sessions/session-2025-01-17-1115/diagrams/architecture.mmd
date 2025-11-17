@@ -1,0 +1,64 @@
+```mermaid
+graph TB
+    subgraph "Frontend (Existing)"
+        UI[Docusaurus UI<br/>:3000]
+        SearchPage[Search Page<br/>search.tsx]
+        QAPage[Q&A Page<br/>qa.tsx]
+    end
+
+    subgraph "API Layer (NEW - This Session)"
+        API[FastAPI App<br/>main.py]
+        Models[Pydantic Models<br/>models.py]
+        MockData[Mock Data<br/>mock_data.py]
+        CORS[CORS Middleware]
+    end
+
+    subgraph "Endpoints (NEW)"
+        Health[GET /health]
+        Stats[GET /stats]
+        SearchSem[POST /search/semantic]
+        SearchKey[POST /search/keyword]
+        QA[POST /qa]
+        Docs[GET /docs]
+    end
+
+    subgraph "Future Components (Not in This Session)"
+        DB[(PostgreSQL<br/>pgvector)]
+        Redis[(Redis Queue)]
+        Ollama[Ollama LLM]
+        Workers[Processing Workers]
+    end
+
+    %% Connections
+    UI --> SearchPage
+    UI --> QAPage
+
+    SearchPage -->|HTTP POST| API
+    QAPage -->|HTTP POST| API
+
+    API --> CORS
+    CORS --> Models
+    API --> MockData
+
+    API --> Health
+    API --> Stats
+    API --> SearchSem
+    API --> SearchKey
+    API --> QA
+    API --> Docs
+
+    %% Future connections (dotted)
+    SearchSem -.->|Future| DB
+    QA -.->|Future| DB
+    QA -.->|Future| Ollama
+    Stats -.->|Future| DB
+
+    %% Styling
+    classDef existing fill:#99ccff,stroke:#66b3ff,stroke-width:2px,color:#000
+    classDef new fill:#3399ff,stroke:#0066cc,stroke-width:3px,color:#fff
+    classDef future fill:#e6f2ff,stroke:#cce6ff,stroke-width:1px,stroke-dasharray: 5 5,color:#666
+
+    class UI,SearchPage,QAPage existing
+    class API,Models,MockData,CORS,Health,Stats,SearchSem,SearchKey,QA,Docs new
+    class DB,Redis,Ollama,Workers future
+```

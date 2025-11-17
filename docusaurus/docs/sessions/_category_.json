@@ -1,0 +1,8 @@
+{
+  "label": "Development Sessions",
+  "position": 10,
+  "link": {
+    "type": "generated-index",
+    "description": "Chronological log of all development sessions. Each session documents the coding work, architectural decisions, and implementation details using the MVC analysis framework."
+  }
+}

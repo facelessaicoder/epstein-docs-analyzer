@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant User
+    participant Docusaurus
+    participant FastAPI
+    participant PostgreSQL
+    participant Ollama
+
+    Note over User,Ollama: Search Flow
+    User->>Docusaurus: Visit /search page
+    Docusaurus->>Docusaurus: Render search component
+    User->>Docusaurus: Enter query "flight logs"
+    Docusaurus->>FastAPI: POST /search/semantic<br/>{query, limit}
+    FastAPI->>PostgreSQL: SELECT with vector similarity
+    PostgreSQL->>FastAPI: Results + embeddings
+    FastAPI->>Docusaurus: JSON results array
+    Docusaurus->>User: Display results with scores
+
+    Note over User,Ollama: Q&A Flow
+    User->>Docusaurus: Visit /qa page
+    Docusaurus->>Docusaurus: Render Q&A component
+    User->>Docusaurus: Ask "Who visited the island?"
+    Docusaurus->>FastAPI: POST /qa<br/>{question, context_limit}
+    FastAPI->>PostgreSQL: Retrieve relevant docs
+    PostgreSQL->>FastAPI: Context documents
+    FastAPI->>Ollama: Generate answer with context
+    Ollama->>FastAPI: LLM response
+    FastAPI->>Docusaurus: {answer, sources}
+    Docusaurus->>User: Display answer + sources

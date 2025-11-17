@@ -1,0 +1,78 @@
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor User
+    participant UI as Web UI<br/>(React/Docusaurus)
+    participant API as FastAPI<br/>Backend
+    participant DB as PostgreSQL<br/>(pgvector)
+    participant LLM as Ollama<br/>(Local LLM)
+    participant Queue as Redis<br/>Queue
+    participant Worker as Processing<br/>Workers
+
+    %% Search Flow
+    rect rgb(51, 153, 255, 0.1)
+        Note over User,Worker: Semantic Search Flow
+        User->>UI: Enter search query
+        UI->>UI: Select "Semantic Search"
+        UI->>API: POST /search/semantic<br/>{query, limit: 20}
+        API->>DB: Query embeddings table<br/>using vector similarity
+        DB-->>API: Return matching chunks<br/>with relevance scores
+        API->>API: Format results
+        API-->>UI: JSON response<br/>with ranked results
+        UI->>UI: Render result cards
+        UI-->>User: Display results<br/>with scores
+    end
+
+    %% Q&A Flow
+    rect rgb(102, 179, 255, 0.1)
+        Note over User,Worker: Q&A (RAG) Flow
+        User->>UI: Ask question
+        UI->>API: POST /qa<br/>{question, context_limit}
+
+        API->>DB: Semantic search<br/>for relevant chunks
+        DB-->>API: Return top N chunks
+
+        API->>API: Build prompt with<br/>context + question
+        API->>LLM: Generate answer<br/>using context
+
+        LLM->>LLM: Process with Qwen/Llama
+        LLM-->>API: Generated answer
+
+        API->>API: Format response<br/>with sources
+        API-->>UI: JSON response<br/>{answer, sources, time}
+
+        UI->>UI: Render answer<br/>and source files
+        UI-->>User: Display answer
+    end
+
+    %% File Processing Flow
+    rect rgb(153, 204, 255, 0.1)
+        Note over User,Worker: Document Ingestion Flow
+        Note left of Queue: Triggered automatically<br/>or via API call
+
+        Queue->>Worker: New file job
+        Worker->>Worker: Detect file type<br/>(.pdf, .dat, .xlsx, etc)
+
+        alt Image/PDF/DAT file
+            Worker->>Worker: OCR with Tesseract
+        else Excel file
+            Worker->>Worker: Extract sheets<br/>+ embedded images
+        else Video file
+            Worker->>Worker: Extract frames<br/>with ffmpeg
+        end
+
+        Worker->>DB: Store extracted text<br/>+ metadata
+        Worker->>Queue: Queue embedding job
+
+        Queue->>Worker: Embedding job
+        Worker->>LLM: Generate embeddings<br/>(nomic-embed-text)
+        LLM-->>Worker: Vector embeddings
+        Worker->>DB: Store vectors<br/>in pgvector
+
+        DB-->>API: Data ready
+        API-->>UI: Stats updated
+    end
+
+    Note over User,Worker: All processing happens locally<br/>No cloud services, complete privacy
+```

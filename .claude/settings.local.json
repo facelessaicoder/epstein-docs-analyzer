@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell.exe -ExecutionPolicy Bypass -File create_shortcut.ps1)",
+      "Bash(del create_shortcut.ps1)",
+      "Bash(tree:*)",
+      "Bash(docker:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(docker-compose down:*)",
+      "Bash(docker-compose ps:*)",
+      "Bash(docker-compose build:*)",
+      "Bash(curl:*)",
+      "Bash(npm install)",
+      "Bash(git init:*)",
+      "Bash(dir /b /s:*)",
+      "Bash(findstr:*)",
+      "Bash(npm start)",
+      "Bash(move docs docusaurus)",
+      "Bash(lsof:*)",
+      "Bash(fuser:*)",
+      "Bash(powershell -Command \"Move-Item -Path ''docs'' -Destination ''docusaurus'' -Force\")",
+      "Bash(tasklist:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

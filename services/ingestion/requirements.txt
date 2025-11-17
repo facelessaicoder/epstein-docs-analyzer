@@ -1,0 +1,8 @@
+asyncpg==0.29.0
+python-magic==0.4.27  # Linux version for Docker
+redis==5.0.1
+watchdog==4.0.0
+aiofiles==23.2.1
+python-dotenv==1.0.0
+sqlalchemy==2.0.23
+asyncio==3.4.3

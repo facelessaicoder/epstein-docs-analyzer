@@ -1,0 +1,88 @@
+```mermaid
+graph TB
+    subgraph "Frontend Layer"
+        UI[Docusaurus Web UI]
+        Search[Search Page]
+        QA[Q&A Page]
+        Docs[Documentation]
+    end
+
+    subgraph "API Layer"
+        API[FastAPI Backend<br/>:8000]
+        SearchEndpoint[/search/semantic<br/>/search/keyword]
+        QAEndpoint[/qa]
+        FilesEndpoint[/files]
+        StatsEndpoint[/stats]
+    end
+
+    subgraph "Data Layer"
+        DB[(PostgreSQL<br/>pgvector)]
+        Redis[(Redis Queue)]
+        Files[File System<br/>Processed Files]
+    end
+
+    subgraph "Processing Layer"
+        Ollama[Ollama LLM<br/>:11434]
+        Ingestion[Ingestion Service]
+        OCR[OCR Workers<br/>Tesseract]
+        Excel[Excel Workers]
+        Video[Video Workers<br/>ffmpeg]
+        Embeddings[Embedding Workers]
+    end
+
+    subgraph "Source Data"
+        Source[Source Documents<br/>data/input]
+    end
+
+    %% Frontend connections
+    UI --> Search
+    UI --> QA
+    UI --> Docs
+    Search --> API
+    QA --> API
+    Docs --> API
+
+    %% API connections
+    API --> SearchEndpoint
+    API --> QAEndpoint
+    API --> FilesEndpoint
+    API --> StatsEndpoint
+
+    %% API to data layer
+    SearchEndpoint --> DB
+    QAEndpoint --> DB
+    QAEndpoint --> Ollama
+    FilesEndpoint --> DB
+    StatsEndpoint --> DB
+
+    %% Processing pipeline
+    Source --> Ingestion
+    Ingestion --> Redis
+    Ingestion --> DB
+
+    Redis --> OCR
+    Redis --> Excel
+    Redis --> Video
+    Redis --> Embeddings
+
+    OCR --> Files
+    Excel --> Files
+    Video --> Files
+
+    Files --> Embeddings
+    Embeddings --> Ollama
+    Embeddings --> DB
+
+    %% Styling
+    classDef frontend fill:#3399ff,stroke:#0066cc,stroke-width:2px,color:#fff
+    classDef api fill:#66b3ff,stroke:#3399ff,stroke-width:2px,color:#000
+    classDef data fill:#99ccff,stroke:#66b3ff,stroke-width:2px,color:#000
+    classDef processing fill:#cce6ff,stroke:#99ccff,stroke-width:2px,color:#000
+    classDef source fill:#e6f2ff,stroke:#cce6ff,stroke-width:2px,color:#000
+
+    class UI,Search,QA,Docs frontend
+    class API,SearchEndpoint,QAEndpoint,FilesEndpoint,StatsEndpoint api
+    class DB,Redis,Files data
+    class Ollama,Ingestion,OCR,Excel,Video,Embeddings processing
+    class Source source
+```

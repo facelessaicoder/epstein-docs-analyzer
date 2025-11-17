@@ -1,0 +1,190 @@
+services:
+  # PostgreSQL with pgvector for metadata and embeddings
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: doc-analyzer-db
+    environment:
+      POSTGRES_DB: doc_analyzer
+      POSTGRES_USER: analyzer
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme123}
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./data/database/pgdata:/var/lib/postgresql/data
+      - ./services/database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analyzer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for task queue
+  redis:
+    image: redis:7-alpine
+    container_name: doc-analyzer-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Ollama for local LLM
+  ollama:
+    image: ollama/ollama:latest
+    container_name: doc-analyzer-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Remove GPU config if no NVIDIA GPU available
+
+  # File ingestion service
+  ingestion:
+    build:
+      context: ./services/ingestion
+      dockerfile: Dockerfile
+    container_name: doc-analyzer-ingestion
+    environment:
+      - DATABASE_URL=postgresql://analyzer:${DB_PASSWORD:-changeme123}@postgres:5432/doc_analyzer
+      - REDIS_URL=redis://redis:6379
+      - DOCUMENTS_PATH=/data/input
+    volumes:
+      - ${DOCUMENTS_PATH:-./data/input}:/data/input:ro
+      - ./data/processed:/data/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # OCR worker (Tesseract)
+  ocr-worker:
+    build:
+      context: ./services/ocr
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://analyzer:${DB_PASSWORD:-changeme123}@postgres:5432/doc_analyzer
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ${DOCUMENTS_PATH:-./data/input}:/data/input:ro
+      - ./data/processed:/data/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: 2  # Multiple workers for parallel processing
+
+  # Excel processor worker
+  excel-worker:
+    build:
+      context: ./services/excel-processor
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://analyzer:${DB_PASSWORD:-changeme123}@postgres:5432/doc_analyzer
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ${DOCUMENTS_PATH:-./data/input}:/data/input:ro
+      - ./data/processed:/data/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+
+  # Video processor worker
+  video-worker:
+    build:
+      context: ./services/video-processor
+      dockerfile: Dockerfile
+    container_name: doc-analyzer-video
+    environment:
+      - DATABASE_URL=postgresql://analyzer:${DB_PASSWORD:-changeme123}@postgres:5432/doc_analyzer
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ${DOCUMENTS_PATH:-./data/input}:/data/input:ro
+      - ./data/processed:/data/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Embeddings generator worker
+  embeddings-worker:
+    build:
+      context: ./services/embeddings
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://analyzer:${DB_PASSWORD:-changeme123}@postgres:5432/doc_analyzer
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_URL=http://ollama:11434
+      - EMBEDDING_MODEL=nomic-embed-text
+    volumes:
+      - ./data/processed:/data/processed
+    depends_on:
+      - postgres
+      - redis
+      - ollama
+    deploy:
+      replicas: 2
+
+  # FastAPI backend
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    container_name: doc-analyzer-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://analyzer:${DB_PASSWORD:-changeme123}@postgres:5432/doc_analyzer
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_URL=http://ollama:11434
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:32b}
+      - EMBEDDING_MODEL=nomic-embed-text
+    volumes:
+      - ./data/processed:/data/processed:ro
+    depends_on:
+      - postgres
+      - redis
+      - ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Docusaurus Documentation + UI
+  docs:
+    build:
+      context: ./docusaurus
+      dockerfile: Dockerfile.prod
+    container_name: doc-analyzer-docs
+    ports:
+      - "3000:80"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - api
+
+volumes:
+  redis-data:
+  ollama-models:

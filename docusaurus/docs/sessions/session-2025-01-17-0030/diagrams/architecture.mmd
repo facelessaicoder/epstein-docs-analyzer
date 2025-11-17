@@ -1,0 +1,27 @@
+graph TB
+    subgraph "Before: Dual UI Architecture"
+        U1[User Browser]
+        DOC1[Docusaurus<br/>Port 3001<br/>Documentation Only]
+        UI1[React UI<br/>Port 3000<br/>Search & Q/A]
+        API1[FastAPI<br/>Port 8000]
+        DB1[(PostgreSQL<br/>Port 5432)]
+
+        U1 -->|Reads docs| DOC1
+        U1 -->|Uses app| UI1
+        UI1 -->|HTTP| API1
+        API1 -->|SQL| DB1
+    end
+
+    subgraph "After: Unified Architecture"
+        U2[User Browser]
+        DOC2[Docusaurus<br/>Port 3001<br/>Docs + Search + Q/A]
+        API2[FastAPI<br/>Port 8000]
+        DB2[(PostgreSQL<br/>Port 5432)]
+
+        U2 -->|All features| DOC2
+        DOC2 -->|HTTP| API2
+        API2 -->|SQL| DB2
+    end
+
+    style UI1 fill:#ff9999
+    style DOC2 fill:#99ff99

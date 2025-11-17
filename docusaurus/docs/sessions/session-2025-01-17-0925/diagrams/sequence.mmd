@@ -1,0 +1,101 @@
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor Dev as Developer
+    participant FS as File System
+    participant Docker as Docker Compose
+    participant UI as Docusaurus UI
+    participant API as FastAPI
+    participant DB as PostgreSQL
+
+    %% Project Setup Flow
+    rect rgb(51, 153, 255, 0.1)
+        Note over Dev,DB: Initial Project Setup
+
+        Dev->>FS: Clone/Download project
+        Dev->>FS: Create .env file
+        Dev->>FS: Set DOCUMENTS_PATH
+
+        Dev->>Docker: docker-compose up -d
+        Docker->>Docker: Build all images<br/>(first time: 10-15 min)
+
+        Docker->>DB: Start PostgreSQL
+        DB->>DB: Run init.sql<br/>Create tables & extensions
+
+        Docker->>Docker: Start Redis
+        Docker->>Docker: Start Ollama
+        Docker->>Docker: Start Workers
+        Docker->>API: Start FastAPI
+        Docker->>UI: Start Docusaurus
+
+        Docker-->>Dev: All services running
+    end
+
+    %% Customization Flow
+    rect rgb(102, 179, 255, 0.1)
+        Note over Dev,DB: Docusaurus Customization Session
+
+        Dev->>FS: Navigate to docusaurus/
+        Dev->>FS: npm install @docusaurus/theme-mermaid
+
+        Dev->>FS: Edit docusaurus.config.ts
+        Note right of FS: - Add Mermaid plugin<br/>- Disable blog<br/>- Update navbar<br/>- Configure theme
+
+        Dev->>FS: Edit src/css/custom.css
+        Note right of FS: - Custom color scheme<br/>- Search page styles<br/>- Q&A page styles<br/>- Responsive design
+
+        Dev->>FS: Move sidebars/ to docs/sidebars/
+        Dev->>FS: Create sessions/ directory
+        Dev->>FS: Create session docs
+
+        Dev->>UI: npm start
+        UI->>UI: Hot reload changes
+        UI-->>Dev: Preview at :3000
+
+        Dev->>Dev: Verify styling
+        Dev->>Dev: Test Mermaid diagrams
+        Dev->>Dev: Test dark mode
+    end
+
+    %% Testing Flow
+    rect rgb(153, 204, 255, 0.1)
+        Note over Dev,DB: Testing & Verification
+
+        Dev->>UI: Test search page
+        UI->>API: POST /search/semantic
+        API->>DB: Query vectors
+        DB-->>API: Results
+        API-->>UI: JSON response
+        UI-->>Dev: ✓ Search works
+
+        Dev->>UI: Test Q&A page
+        UI->>API: POST /qa
+        API->>API: Check Ollama connection
+        API-->>UI: Response or error
+        UI-->>Dev: ✓ Q&A works
+
+        Dev->>UI: npm run build
+        UI->>UI: Production build
+        UI-->>Dev: ✓ Build successful
+
+        Dev->>Docker: docker-compose build docs
+        Docker->>Docker: Build production image
+        Docker-->>Dev: ✓ Docker build successful
+    end
+
+    %% Deployment Flow
+    rect rgb(204, 229, 255, 0.1)
+        Note over Dev,DB: Production Deployment
+
+        Dev->>Docker: docker-compose up -d
+        Docker->>UI: Start docs container<br/>(nginx serving static files)
+
+        UI-->>Dev: Available at :3000
+
+        Dev->>Dev: Verify all features
+        Note right of Dev: ✓ Custom styling<br/>✓ Mermaid diagrams<br/>✓ Search works<br/>✓ Q&A works<br/>✓ Mobile responsive
+    end
+
+    Note over Dev,DB: Session complete!<br/>Documentation system established
+```

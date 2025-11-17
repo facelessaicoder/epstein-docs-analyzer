@@ -1,0 +1,124 @@
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor Dev as Developer
+    participant FS as File System
+    participant Docker as Docker Compose
+    participant Docs as Docusaurus
+    participant React as React Components
+    participant API as FastAPI Backend
+
+    %% Initial State Assessment
+    rect rgb(51, 153, 255, 0.1)
+        Note over Dev,API: Session Start: Assess Current State
+
+        Dev->>FS: Check existing services
+        FS-->>Dev: services/ui/ (standalone React)
+        FS-->>Dev: docs/ (Docusaurus on :3001)
+
+        Dev->>Dev: Identify problem:<br/>Two separate UIs
+    end
+
+    %% Integration Planning
+    rect rgb(102, 179, 255, 0.1)
+        Note over Dev,API: Planning Phase
+
+        Dev->>FS: Review Docusaurus structure
+        FS-->>Dev: docs/src/pages/ exists
+
+        Dev->>Dev: Plan: Move React components<br/>into Docusaurus pages
+
+        Dev->>FS: Create task breakdown
+        Dev->>FS: Create MVC architecture doc
+    end
+
+    %% Component Integration
+    rect rgb(153, 204, 255, 0.1)
+        Note over Dev,API: Component Integration
+
+        Dev->>React: Extract Search component
+        Dev->>React: Extract Q&A component
+
+        Dev->>Docs: Create src/pages/search.tsx
+        Docs->>React: Import Search logic
+
+        Dev->>Docs: Create src/pages/qa.tsx
+        Docs->>React: Import Q&A logic
+
+        Dev->>Docs: Update docusaurus.config.ts
+        Note right of Docs: Add navbar links:<br/>- Search<br/>- Q&A
+    end
+
+    %% API Configuration
+    rect rgb(204, 229, 255, 0.1)
+        Note over Dev,API: Fix API Integration
+
+        Dev->>React: Fix process.env issue
+        Note right of React: Replace with<br/>browser-safe config
+
+        React->>API: Test connection
+        API-->>React: CORS error
+
+        Dev->>API: Add CORS config
+        Note right of API: Allow localhost:3000
+
+        React->>API: Test again
+        API-->>React: ✓ Connection works
+    end
+
+    %% Docker Configuration
+    rect rgb(230, 242, 255, 0.1)
+        Note over Dev,API: Update Docker Setup
+
+        Dev->>Docker: Update docker-compose.yml
+        Note right of Docker: Change docs port<br/>:3001 → :3000
+
+        Dev->>Docker: Remove standalone UI service
+
+        Docker->>Docs: Build Docusaurus container
+        Docs->>Docs: Serve on :3000
+
+        Docker-->>Dev: Single unified UI ready
+    end
+
+    %% Testing & Verification
+    rect rgb(240, 248, 255, 0.1)
+        Note over Dev,API: Testing Phase
+
+        Dev->>Docs: npm start
+        Docs->>Docs: Start dev server :3000
+
+        Dev->>Docs: Navigate to /search
+        Docs->>React: Render Search component
+        React->>API: POST /search/semantic
+        API-->>React: Return results
+        React-->>Dev: ✓ Search works
+
+        Dev->>Docs: Navigate to /qa
+        Docs->>React: Render Q&A component
+        React->>API: POST /qa
+        API-->>React: Return answer
+        React-->>Dev: ✓ Q&A works
+
+        Dev->>Docker: docker-compose build
+        Docker->>Docker: Build all services
+        Docker-->>Dev: ✓ Build successful
+    end
+
+    %% Documentation
+    rect rgb(245, 250, 255, 0.1)
+        Note over Dev,API: Session Documentation
+
+        Dev->>FS: Create session folder
+        Dev->>FS: Write README.md
+        Dev->>FS: Write task-breakdown.md
+        Dev->>FS: Write mvc-architecture.md
+        Dev->>FS: Write code-snippets.md
+        Dev->>FS: Create diagrams/
+
+        Dev->>Dev: Session complete!
+    end
+
+    Note over Dev,API: Result: Unified interface<br/>at localhost:3000
+```

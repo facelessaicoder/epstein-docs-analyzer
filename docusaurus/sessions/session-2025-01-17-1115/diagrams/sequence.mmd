@@ -1,0 +1,135 @@
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor Dev as Developer
+    participant FS as File System
+    participant Docker as Docker
+    participant API as FastAPI
+    participant UI as Docusaurus UI
+    participant Browser as Browser
+
+    %% Setup Phase
+    rect rgb(51, 153, 255, 0.1)
+        Note over Dev,Browser: Phase 1: Create API Structure
+
+        Dev->>FS: mkdir services/api
+        Dev->>FS: Create main.py
+        Dev->>FS: Create models.py
+        Dev->>FS: Create mock_data.py
+        Dev->>FS: Create requirements.txt
+        Dev->>FS: Create Dockerfile
+
+        Dev->>Dev: Review code<br/>Check for errors
+    end
+
+    %% Build Phase
+    rect rgb(102, 179, 255, 0.1)
+        Note over Dev,Browser: Phase 2: Build & Start API
+
+        Dev->>Docker: docker-compose build api
+
+        Docker->>Docker: Pull Python image
+        Docker->>Docker: Install dependencies
+        Docker->>Docker: Copy source code
+
+        Docker-->>Dev: ✓ Build complete
+
+        Dev->>Docker: docker-compose up api
+
+        Docker->>API: Start uvicorn server
+
+        API->>API: Initialize FastAPI
+        API->>API: Load CORS middleware
+        API->>API: Register endpoints
+
+        API-->>Dev: ✓ Server running on :8000
+    end
+
+    %% Testing Phase
+    rect rgb(153, 204, 255, 0.1)
+        Note over Dev,Browser: Phase 3: Test API Endpoints
+
+        Dev->>API: curl /health
+
+        API-->>Dev: {status: "healthy"}
+
+        Dev->>API: curl /stats
+
+        API-->>Dev: {total_files: 1523...}
+
+        Dev->>API: curl POST /search/semantic
+
+        API->>API: Validate request
+        API->>API: Get mock results
+
+        API-->>Dev: [{file_name...}]
+
+        Dev->>Browser: open localhost:8000/docs
+
+        API-->>Browser: Swagger UI
+
+        Browser-->>Dev: ✓ Interactive docs work
+    end
+
+    %% Integration Phase
+    rect rgb(204, 229, 255, 0.1)
+        Note over Dev,Browser: Phase 4: Test Frontend Integration
+
+        Dev->>UI: npm start
+
+        UI->>UI: Start dev server :3000
+
+        Dev->>Browser: Navigate to localhost:3000
+
+        Browser->>UI: Load search page
+
+        Dev->>Browser: Enter search query
+
+        Browser->>API: POST /search/semantic
+
+        API->>API: CORS check<br/>✓ localhost:3000 allowed
+
+        API->>API: Return mock results
+
+        API-->>Browser: JSON response
+
+        Browser->>Browser: Render results
+
+        Browser-->>Dev: ✓ Search results displayed!
+
+        Dev->>Browser: Navigate to Q&A page
+
+        Dev->>Browser: Ask question
+
+        Browser->>API: POST /qa
+
+        API->>API: Match keywords
+        API->>API: Return mock answer
+
+        API-->>Browser: {answer, sources...}
+
+        Browser->>Browser: Display answer
+
+        Browser-->>Dev: ✓ Q&A works!
+    end
+
+    %% Verification Phase
+    rect rgb(230, 242, 255, 0.1)
+        Note over Dev,Browser: Phase 5: Final Verification
+
+        Dev->>Browser: Open devtools console
+
+        Browser-->>Dev: ✓ No CORS errors<br/>✓ No console errors
+
+        Dev->>API: Check logs
+
+        API-->>Dev: ✓ All requests successful<br/>✓ Response times < 100ms
+
+        Dev->>Dev: Create session docs
+
+        Dev->>Dev: Commit changes
+    end
+
+    Note over Dev,Browser: Session Complete!<br/>UI fully functional with mock backend
+```

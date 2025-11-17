@@ -1,0 +1,84 @@
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor User
+    participant UI as Docusaurus UI<br/>(Existing)
+    participant API as FastAPI<br/>(NEW)
+    participant Mock as Mock Data<br/>(NEW)
+
+    %% Search Flow
+    rect rgb(51, 153, 255, 0.1)
+        Note over User,Mock: Search Flow
+
+        User->>UI: Enter search query
+        UI->>UI: Validate input
+
+        UI->>API: POST /search/semantic<br/>{query, limit}
+
+        API->>API: Validate with Pydantic<br/>(SearchRequest model)
+
+        API->>Mock: Get mock results
+
+        Mock-->>API: Return MOCK_SEARCH_RESULTS
+
+        API->>API: Apply limit<br/>Shuffle for variety
+
+        API->>API: Validate response<br/>(List[SearchResult])
+
+        API-->>UI: JSON response<br/>[{file_name, snippet, score...}]
+
+        UI->>UI: Render result cards
+
+        UI-->>User: Display results
+    end
+
+    %% Q&A Flow
+    rect rgb(102, 179, 255, 0.1)
+        Note over User,Mock: Q&A Flow
+
+        User->>UI: Ask question
+        UI->>UI: Validate input
+
+        UI->>API: POST /qa<br/>{question, context_limit}
+
+        API->>API: Validate with Pydantic<br/>(QARequest model)
+
+        API->>API: Match keywords<br/>in question
+
+        API->>Mock: Get appropriate<br/>mock response
+
+        Mock-->>API: Return MOCK_QA_RESPONSES[key]
+
+        API->>API: Validate response<br/>(QAResponse model)
+
+        API-->>UI: JSON response<br/>{answer, sources, time}
+
+        UI->>UI: Render answer<br/>and sources
+
+        UI-->>User: Display answer
+    end
+
+    %% Health Check Flow
+    rect rgb(153, 204, 255, 0.1)
+        Note over User,Mock: Health & Stats Flow
+
+        User->>UI: Open stats dashboard<br/>(future feature)
+
+        UI->>API: GET /health
+
+        API-->>UI: {status: "healthy", timestamp}
+
+        UI->>API: GET /stats
+
+        API->>Mock: Get MOCK_STATS
+
+        Mock-->>API: Return stats object
+
+        API-->>UI: {total_files, files_by_type...}
+
+        UI-->>User: Display statistics
+    end
+
+    Note over User,Mock: All responses are mock data<br/>Future sessions will add real database/LLM
+```
